@@ -838,13 +838,20 @@
     }
 
     nextChamber() {
-      this.showOverlay({
-        tag: 'CHAMBER 2',
-        tone: 'info',
-        title: "The Spy's Corridor",
-        body: '<p>X is preparing the entangled photon link. The corridor is still being built.</p>',
-        actions: [{ label: 'BACK TO CHAMBER 1', primary: false, onClick: () => this.hideOverlay() }]
-      });
+      this.hideOverlay();
+      this.fx.stop();
+
+      if (window.chamber2) {
+        window.chamber2.enter();
+      } else {
+        this.showOverlay({
+          tag: 'CHAMBER 2',
+          tone: 'info',
+          title: "The Spy's Corridor",
+          body: '<p>The corridor is still being built.</p>',
+          actions: [{ label: 'BACK TO CHAMBER 1', primary: false, onClick: () => this.hideOverlay() }]
+        });
+      }
     }
 
     /* ---------------- overlays ---------------- */

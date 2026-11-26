@@ -15,6 +15,18 @@ window.addEventListener('DOMContentLoaded', () => {
   const chamber1 = new Chamber1Game();
   window.chamber1 = chamber1;
 
+  // Initialize Chamber 2
+  const chamber2 = new Chamber2Game();
+  window.chamber2 = chamber2;
+
+  // Initialize Chamber 3
+  const chamber3 = new Chamber3Game();
+  window.chamber3 = chamber3;
+
+  // Initialize Chamber 4
+  const chamber4 = new Chamber4Game();
+  window.chamber4 = chamber4;
+
   // Bind Enter Chamber 1 modal button
   const enterChamber1Btn = document.getElementById('enter-chamber-1-btn');
   if (enterChamber1Btn) {

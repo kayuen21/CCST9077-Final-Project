@@ -239,6 +239,267 @@
       </div>
     </div>
 
+    <!-- ============================================================
+         CHAMBER 2 : THE SPY'S CORRIDOR
+         ============================================================ -->
+    <div id="chamber2-scene">
+      <div id="c2-stage">
+        <img id="c2-bg" src="assets/s3.jpg" alt="The Spy's Corridor">
+        <canvas id="c2-canvas"></canvas>
+
+        <div id="c2-door-glow"></div>
+
+        <div class="vignette-overlay"></div>
+        <div class="scanlines"></div>
+
+        <!-- HUD -->
+        <div class="c1-hud">
+          <div class="hud-top-bar">
+            <div class="hud-group">
+              <div class="hud-badge"><strong>CHAMBER:</strong> 2 / 4</div>
+              <div class="hud-badge"><strong>X:</strong> <span class="c2-online">ONLINE</span></div>
+            </div>
+            <div id="c2-status" class="status-banner-inline">
+              <span class="pulse-dot"></span> ENTERING CORRIDOR...
+            </div>
+            <div class="hud-controls">
+              <button id="c2-sound-toggle" class="hud-icon-btn" title="Toggle Sound">🔊</button>
+              <button id="c2-fs-toggle" class="hud-icon-btn" title="Toggle Fullscreen">⛶</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- X's terminal dialogue -->
+        <div id="c2-dialogue">
+          <div class="dialogue-header">
+            <div class="speaker-container">
+              <div class="quantum-avatar">
+                <div class="quantum-ring"></div>
+                <div class="quantum-orb"></div>
+              </div>
+              <span id="c2-speaker">TERMINAL X</span>
+            </div>
+            <span class="dialogue-status">CORRIDOR LINK</span>
+          </div>
+          <div id="c2-text"></div>
+          <div class="dialogue-footer">
+            <button id="c2-next" class="action-btn">CONTINUE ▶</button>
+          </div>
+        </div>
+
+        <!-- Entangled-pair console -->
+        <div id="c2-panel">
+          <div class="c2-panel-head">
+            <div class="c2-panel-title">ENTANGLED PAIRS</div>
+            <div class="c2-panel-sub"><span class="sub-r">R</span> rectilinear · <span class="sub-d">D</span> diagonal</div>
+          </div>
+
+          <div class="c2-table-head">
+            <span>PAIR</span>
+            <span>YOUR AXIS</span>
+            <span>YOUR BIT</span>
+            <span>X'S AXIS</span>
+            <span>KEEP</span>
+          </div>
+
+          <div class="c2-rows" id="c2-rows"></div>
+
+          <div class="c2-panel-foot">
+            <div class="c2-selected" id="c2-selected">SELECTED: 0</div>
+            <button id="c2-keep" class="c2-keep-btn" disabled>KEEP ▶</button>
+          </div>
+        </div>
+
+        <!-- Result overlay -->
+        <div id="c2-overlay">
+          <div class="c1-overlay-card" id="c2-overlay-card">
+            <div class="overlay-tag" id="c2-overlay-tag">RESULT</div>
+            <h2 class="overlay-title" id="c2-overlay-title"></h2>
+            <div class="overlay-body" id="c2-overlay-body"></div>
+            <div class="overlay-actions" id="c2-overlay-actions"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         CHAMBER 3 : X'S CENTRAL CHAMBER
+         ============================================================ -->
+    <div id="chamber3-scene">
+      <div id="c3-stage">
+        <img id="c3-bg" src="assets/s4.jpg" alt="X's Central Chamber">
+        <canvas id="c3-canvas"></canvas>
+
+        <div id="c3-core-glow"></div>
+
+        <div class="vignette-overlay"></div>
+        <div class="scanlines"></div>
+
+        <!-- HUD -->
+        <div class="c1-hud">
+          <div class="hud-top-bar">
+            <div class="hud-group">
+              <div class="hud-badge"><strong>CHAMBER:</strong> 3 / 4</div>
+              <div class="hud-badge"><strong>X:</strong> <span class="c3-online">CRITICAL</span></div>
+            </div>
+            <div id="c3-status" class="status-banner-inline">
+              <span class="pulse-dot"></span> REACHING THE CORE...
+            </div>
+            <div class="hud-controls">
+              <button id="c3-sound-toggle" class="hud-icon-btn" title="Toggle Sound">🔊</button>
+              <button id="c3-fs-toggle" class="hud-icon-btn" title="Toggle Fullscreen">⛶</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- X's dialogue -->
+        <div id="c3-dialogue">
+          <div class="dialogue-header">
+            <div class="speaker-container">
+              <div class="quantum-avatar">
+                <div class="quantum-ring"></div>
+                <div class="quantum-orb"></div>
+              </div>
+              <span id="c3-speaker">TERMINAL X</span>
+            </div>
+            <span class="dialogue-status">CORE LINK</span>
+          </div>
+          <div id="c3-text"></div>
+          <div class="dialogue-footer">
+            <button id="c3-next" class="action-btn">CONTINUE ▶</button>
+          </div>
+        </div>
+
+        <!-- Core console -->
+        <div id="c3-panel">
+          <div class="c3-block" id="c3-part1">
+            <div class="c3-block-head">
+              <span class="c3-block-title">MODULE SOCKETS</span>
+              <span class="c3-block-sub">one algorithm per task</span>
+            </div>
+
+            <div class="c3-tasks" id="c3-tasks"></div>
+
+            <div class="c3-code-row">
+              <div class="c3-code-label">SOCKET CODE</div>
+              <div class="c3-code" id="c3-code">
+                <span class="c3-digit">·</span><span class="c3-digit">·</span><span class="c3-digit">·</span>
+              </div>
+              <button id="c3-power" class="c3-btn" disabled>POWER SOCKETS ▶</button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Result overlay -->
+        <div id="c3-overlay">
+          <div class="c1-overlay-card" id="c3-overlay-card">
+            <div class="overlay-tag" id="c3-overlay-tag">RESULT</div>
+            <h2 class="overlay-title" id="c3-overlay-title"></h2>
+            <div class="overlay-body" id="c3-overlay-body"></div>
+            <div class="overlay-actions" id="c3-overlay-actions"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         CHAMBER 4 : THE WARDEN'S QUANTUM CARD GAME
+         ============================================================ -->
+    <div id="chamber4-scene">
+      <div id="c4-stage">
+        <img id="c4-bg" src="assets/s5.jpg" alt="The Warden's Lock">
+        <div id="c4-scrim"></div>
+        <canvas id="c4-canvas"></canvas>
+
+        <div class="vignette-overlay"></div>
+        <div class="scanlines"></div>
+
+        <!-- HUD -->
+        <div class="c1-hud">
+          <div class="hud-top-bar">
+            <div class="hud-group">
+              <div class="hud-badge"><strong>CHAMBER:</strong> 4 / 4</div>
+              <div class="hud-badge"><strong>X:</strong> <span class="c4-online">FULL POWER</span></div>
+            </div>
+            <div id="c4-status" class="status-banner-inline">
+              <span class="pulse-dot"></span> THE FINAL LOCK...
+            </div>
+            <div class="hud-controls">
+              <button id="c4-sound-toggle" class="hud-icon-btn" title="Toggle Sound">🔊</button>
+              <button id="c4-fs-toggle" class="hud-icon-btn" title="Toggle Fullscreen">⛶</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Speaker (X or the Warden) -->
+        <div id="c4-dialogue">
+          <div class="dialogue-header">
+            <div class="speaker-container">
+              <div class="quantum-avatar">
+                <div class="quantum-ring"></div>
+                <div class="quantum-orb"></div>
+              </div>
+              <span id="c4-speaker">THE WARDEN</span>
+            </div>
+            <span class="dialogue-status" id="c4-link">FINAL GATE</span>
+          </div>
+          <div id="c4-text"></div>
+          <div class="dialogue-footer">
+            <button id="c4-next" class="action-btn">CONTINUE ▶</button>
+          </div>
+        </div>
+
+        <!-- The stone table with eight cards -->
+        <div id="c4-table">
+          <div class="c4-cards" id="c4-cards"></div>
+          <div class="c4-fx" id="c4-fx"></div>
+        </div>
+
+        <!-- Control console -->
+        <div id="c4-panel">
+          <div class="c4-block-head">
+            <span class="c3-block-num">01</span>
+            <span class="c3-block-title">CONTROL SEQUENCE</span>
+            <span class="c3-block-sub">four steps, in order</span>
+          </div>
+
+          <div class="c4-seq">
+            <div class="c3-slots" id="c4-slots"></div>
+            <div class="c3-deck" id="c4-deck"></div>
+            <div class="c3-run-row">
+              <button id="c4-run" class="c3-btn" disabled>RUN ▶</button>
+            </div>
+          </div>
+
+          <div id="c4-result" class="c4-result">
+            <div class="c4-result-label">WHAT SURVIVED</div>
+            <div class="c4-outcome" id="c4-outcome"></div>
+            <div class="c4-outcome-note" id="c4-outcome-note"></div>
+            <div class="c4-inscription">
+              one reinforced <span class="c4-ins-plus">+</span> or <span class="c4-ins-minus">−</span> = ALL ONE COLOUR
+              <span class="c4-ins-dot">·</span>
+              nothing left = HALF EACH
+            </div>
+            <div class="c4-answer-row">
+              <button id="c4-answer-constant" class="c4-answer-btn" disabled>ALL ONE COLOUR</button>
+              <button id="c4-answer-balanced" class="c4-answer-btn" disabled>HALF EACH</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Result overlay -->
+        <div id="c4-overlay">
+          <div class="c1-overlay-card" id="c4-overlay-card">
+            <div class="overlay-tag" id="c4-overlay-tag">RESULT</div>
+            <h2 class="overlay-title" id="c4-overlay-title"></h2>
+            <div class="overlay-body" id="c4-overlay-body"></div>
+            <div class="overlay-actions" id="c4-overlay-actions"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Start / Standby Screen -->
     <div id="standby-screen">
       <div class="standby-bg-wrapper">
@@ -332,6 +593,9 @@
   <script src="js/prologue.js"></script>
   <script src="js/story.js"></script>
   <script src="js/chamber1.js"></script>
+  <script src="js/chamber2.js"></script>
+  <script src="js/chamber3.js"></script>
+  <script src="js/chamber4.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>
