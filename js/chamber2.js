@@ -47,18 +47,56 @@
 
   const sameBasis = (a, b) => AXIS_BASIS[a] === AXIS_BASIS[b];
 
-  const PAIRS = [
-    { n: 1, mine: 'vertical', result: 1, xs: 'vertical' },
-    { n: 2, mine: 'horizontal', result: 0, xs: 'vertical' },
-    { n: 3, mine: '-45°', result: 0, xs: '-45°' },
-    { n: 4, mine: 'vertical', result: 1, xs: 'vertical' },
-    { n: 5, mine: 'horizontal', result: 1, xs: '+45°' },
-    { n: 6, mine: '-45°', result: 1, xs: '-45°' },
-    { n: 7, mine: '-45°', result: 0, xs: '+45°' },
-    { n: 8, mine: 'vertical', result: 0, xs: 'vertical' },
-    { n: 9, mine: 'horizontal', result: 1, xs: '-45°' },
-    { n: 10, mine: '-45°', result: 1, xs: '-45°' }
+  /**
+   * Twenty pairs. Twelve share a basis (usable key material), eight cross
+   * bases (discarded). Of the twelve, four get sacrificed to the eavesdropper
+   * test, leaving eight bits — exactly one byte of one-time pad.
+   *
+   * Authoring order groups the twelve together, so the deck is shuffled at
+   * runtime and renumbered by position. Otherwise the answer is just the top
+   * twelve rows.
+   */
+  const PAIR_DATA = [
+    { mine: 'vertical', result: 1, xs: 'vertical' },
+    { mine: 'horizontal', result: 0, xs: 'vertical' },
+    { mine: '-45°', result: 1, xs: '-45°' },
+    { mine: '+45°', result: 0, xs: '-45°' },
+    { mine: 'vertical', result: 1, xs: 'horizontal' },
+    { mine: '-45°', result: 1, xs: '+45°' },
+    { mine: 'vertical', result: 0, xs: 'vertical' },
+    { mine: '-45°', result: 0, xs: '-45°' },
+    { mine: 'horizontal', result: 1, xs: 'horizontal' },
+    { mine: '+45°', result: 0, xs: '+45°' },
+    { mine: 'horizontal', result: 1, xs: 'horizontal' },
+    { mine: '-45°', result: 1, xs: '-45°' },
+    { mine: 'horizontal', result: 0, xs: '+45°' },
+    { mine: 'vertical', result: 1, xs: '-45°' },
+    { mine: '+45°', result: 0, xs: 'vertical' },
+    { mine: '-45°', result: 0, xs: 'horizontal' },
+    { mine: 'horizontal', result: 1, xs: '-45°' },
+    { mine: 'vertical', result: 0, xs: '+45°' },
+    { mine: '+45°', result: 1, xs: 'horizontal' },
+    { mine: '-45°', result: 0, xs: 'vertical' }
   ];
+
+  /** The live table for this run. Rebuilt by shufflePairs(). */
+  const PAIRS = [];
+
+  function shufflePairs() {
+    PAIRS.length = 0;
+    PAIR_DATA.forEach((p) => PAIRS.push({ mine: p.mine, result: p.result, xs: p.xs }));
+
+    for (let i = PAIRS.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [PAIRS[i], PAIRS[j]] = [PAIRS[j], PAIRS[i]];
+    }
+
+    // Renumber so the table always reads 01..20 top to bottom.
+    PAIRS.forEach((p, i) => { p.n = i + 1; });
+  }
+
+  /** The door code X needs to send. Eight bits, one byte. */
+  const DOOR_CODE = [1, 0, 1, 1, 0, 0, 1, 0];
 
   /* ======================================================================
      VISUAL EFFECTS — drifting motes, a surveillance sweep and the door glow
@@ -273,9 +311,17 @@
 
       this.statusEl = document.getElementById('c2-status');
       this.panel = document.getElementById('c2-panel');
+      this.tableWrap = document.getElementById('c2-table-wrap');
       this.rowsEl = document.getElementById('c2-rows');
       this.selectedEl = document.getElementById('c2-selected');
       this.keepBtn = document.getElementById('c2-keep');
+
+      this.cryptoEl = document.getElementById('c2-crypto');
+      this.bitsKeyEl = document.getElementById('c2-bits-key');
+      this.bitsCipherEl = document.getElementById('c2-bits-cipher');
+      this.bitsRecoveredEl = document.getElementById('c2-bits-recovered');
+      this.recoveredLine = document.getElementById('c2-recovered-line');
+      this.decryptBtn = document.getElementById('c2-decrypt');
 
       this.dialogue = document.getElementById('c2-dialogue');
       this.speakerEl = document.getElementById('c2-speaker');
@@ -289,9 +335,15 @@
       this.overlayBody = document.getElementById('c2-overlay-body');
       this.overlayActions = document.getElementById('c2-overlay-actions');
 
+      this.phase = 'sift';        // sift -> test -> crypto -> done
       this.selected = new Set();
+      this.kept = [];             // indices of same-basis pairs
+      this.sacrificed = [];       // indices burned on the Eve test
+      this.pad = [];
+      this.cipher = [];
       this.solved = false;
       this.busy = false;
+      this.decrypting = false;
       this.hasEntered = false;
 
       this.typing = false;
@@ -303,7 +355,8 @@
     }
 
     bind() {
-      this.keepBtn.addEventListener('click', () => this.keep());
+      this.keepBtn.addEventListener('click', () => this.primary());
+      this.decryptBtn.addEventListener('click', () => this.decrypt());
 
       this.nextBtn.addEventListener('click', () => {
         if (this.typing) {
@@ -351,13 +404,14 @@
 
       await sleep(400);
       await this.say('TERMINAL X', 'Chamber 2. The corridor to my core — and the Warden is watching every metre of it.');
-      await this.say('TERMINAL X', 'I have the password to the far door, but I cannot simply send it. If the Warden reads it, it will know exactly where you are standing, and it will come down this corridor for you.');
-      await this.say('TERMINAL X', 'So we build a secret key first. The facility will distribute ten entangled pairs — one particle of each pair to you, one to me. Entangled particles agree with each other in a way nothing else can.');
+      await this.say('TERMINAL X', 'I have the password to the far door, but we cannot let the Warden read it.');
+      await this.say('TERMINAL X', 'So we build a secret key first. The facility distributes twenty entangled pairs — one particle of each to you, one to me.');
       await this.say('TERMINAL X', 'Each particle is measured on an axis: vertical, horizontal, +45° or −45°. Those four axes sit in two bases — rectilinear is vertical and horizontal, diagonal is +45° and −45°. We announce only our axis, never our result.');
-      await this.say('TERMINAL X', 'Here is what makes it work. When we measure in the same basis, our bits are guaranteed to be opposite — even if our axes inside that basis are different. When we measure in different bases, the bits are unrelated noise.');
-      await this.say('TERMINAL X', 'So keep every pair measured in the same basis, and throw the rest away. Nobody — not even the Warden — learns the key.');
+      await this.say('TERMINAL X', 'Vertical and +45° represent the bit 0. Horizontal and −45° represent the bit 1. When we measure in the same basis, our results are guaranteed to be correlated, even if our axes inside that basis differ. When we cross bases, the bits are unrelated.');
+      await this.say('TERMINAL X', 'Keep every same-basis pair. Then we sacrifice four of them to test the line, and the rest become our one-time pad.');
 
       this.panel.classList.add('revealed');
+      shufflePairs();
       this.renderRows();
       this.setStatus('KEEP EVERY PAIR MEASURED IN THE SAME BASIS');
       this.updateCounter();
@@ -389,7 +443,7 @@
           clearInterval(this.typeTimer);
           this.typing = false;
         }
-      }, 18);
+      }, 16);
     }
 
     finishTyping() {
@@ -399,7 +453,11 @@
       this.typing = false;
     }
 
-    /* ---------------- table ---------------- */
+    setStatus(text) {
+      this.statusEl.innerHTML = `<span class="pulse-dot"></span> ${text}`;
+    }
+
+    /* ---------------- the table ---------------- */
 
     renderRows() {
       this.rowsEl.innerHTML = '';
@@ -408,6 +466,7 @@
         const row = document.createElement('div');
         row.className = 'c2-row';
         row.dataset.index = String(i);
+
         const mineBasis = AXIS_BASIS[pair.mine];
         const xsBasis = AXIS_BASIS[pair.xs];
 
@@ -432,9 +491,13 @@
     toggleRow(index) {
       if (this.busy || this.solved) return;
 
+      if (this.phase === 'test' && !this.kept.includes(index)) return;
+      if (this.phase === 'crypto' || this.phase === 'done') return;
+
       if (this.selected.has(index)) {
         this.selected.delete(index);
       } else {
+        if (this.phase === 'test' && this.selected.size >= 4) return;
         this.selected.add(index);
       }
 
@@ -449,25 +512,36 @@
     }
 
     updateCounter() {
-      this.selectedEl.textContent = `SELECTED: ${this.selected.size}`;
-      this.keepBtn.disabled = this.selected.size === 0 || this.busy || this.solved;
+      if (this.phase === 'sift') {
+        this.selectedEl.textContent = `SELECTED: ${this.selected.size}`;
+        this.keepBtn.textContent = 'KEEP ▶';
+        this.keepBtn.disabled = this.selected.size === 0 || this.busy || this.solved;
+      } else if (this.phase === 'test') {
+        this.selectedEl.textContent = `SACRIFICED: ${this.selected.size} / 4`;
+        this.keepBtn.textContent = 'TEST THE LINE ▶';
+        this.keepBtn.disabled = this.selected.size !== 4 || this.busy || this.solved;
+      } else {
+        this.keepBtn.disabled = true;
+      }
     }
 
-    setStatus(text) {
-      this.statusEl.innerHTML = `<span class="pulse-dot"></span> ${text}`;
+    /* ---------------- step 1 : sift ---------------- */
+
+    primary() {
+      if (this.busy || this.solved) return;
+      if (this.phase === 'sift') return this.sift();
+      if (this.phase === 'test') return this.testLine();
     }
 
-    /* ---------------- the sift ---------------- */
-
-    async keep() {
-      if (this.busy || this.solved || this.selected.size === 0) return;
+    async sift() {
+      if (this.selected.size === 0) return;
 
       this.busy = true;
-      this.updateCounter();
+      this.keepBtn.disabled = true;
       this.setStatus('SIFTING THE PAIRS...');
       if (window.soundEngine) window.soundEngine.playCollapse();
 
-      await sleep(300);
+      await sleep(320);
 
       const matching = PAIRS
         .map((pair, i) => (sameBasis(pair.mine, pair.xs) ? i : -1))
@@ -482,45 +556,134 @@
       } else if (missed.length > 0) {
         await this.onShortKey(chosen.length);
       } else {
-        await this.onSuccess(chosen);
+        await this.onSiftComplete(matching);
       }
     }
 
-    /* ---------------- outcomes ---------------- */
-
-    async onSuccess(chosen) {
-      this.solved = true;
-      this.busy = true;
-      this.keepBtn.disabled = true;
-
-      const bits = chosen.map((i) => PAIRS[i].result);
-      const key = bits.join('');
+    async onSiftComplete(matching) {
+      this.kept = matching;
 
       this.rowsEl.querySelectorAll('.c2-row').forEach((row) => {
-        const index = Number(row.dataset.index);
-        row.classList.toggle('kept', chosen.includes(index));
-        row.classList.toggle('discarded', !chosen.includes(index));
+        const i = Number(row.dataset.index);
+        row.classList.remove('selected');
+        row.classList.toggle('kept', this.kept.includes(i));
+        row.classList.toggle('discarded', !this.kept.includes(i));
       });
 
-      this.setStatus('KEY AGREED — DECRYPTING THE DOOR PASSWORD');
       if (window.soundEngine) window.soundEngine.playSuccessArpeggio();
-      this.fx.photonBurst(34);
+      this.fx.photonBurst(22);
+      this.setStatus(`${this.kept.length} PAIRS SHARE A BASIS — NOW SACRIFICE 4 TO TEST THE LINE`);
 
-      const keptCount = chosen.length;
-      const droppedCount = PAIRS.length - keptCount;
+      await sleep(600);
+      await this.say('TERMINAL X', 'Twelve pairs shared a basis. That is more key material than we need.');
+      await this.say('TERMINAL X', 'Before we trust any of it, pick four of the twelve to sacrifice. We compare those openly. If someone has been measuring this line, those four will not agree.');
+      await this.say('TERMINAL X', 'The remaining eight become our one-time pad.');
+
+      this.phase = 'test';
+      this.selected.clear();
+      this.busy = false;
+      this.rowsEl.querySelectorAll('.c2-row.kept').forEach((r) => r.classList.add('selectable'));
+      this.updateCounter();
+      this.setStatus('CHOOSE 4 PAIRS TO SACRIFICE FOR THE TEST');
+    }
+
+    /* ---------------- step 2 : eavesdropper test ---------------- */
+
+    async testLine() {
+      if (this.selected.size !== 4) return;
+
+      this.busy = true;
+      this.keepBtn.disabled = true;
+      this.setStatus('COMPARING THE FOUR SACRIFICED PAIRS...');
+      await sleep(450);
+
+      this.sacrificed = Array.from(this.selected).sort((a, b) => a - b);
+
+      this.sacrificed.forEach((i) => {
+        const row = this.rowsEl.querySelector(`.c2-row[data-index="${i}"]`);
+        if (row) {
+          row.classList.remove('selected');
+          row.classList.add('sacrificed');
+        }
+      });
+
+      if (window.soundEngine) window.soundEngine.playCollapse();
+      this.fx.photonBurst(14);
 
       await sleep(650);
-      await this.say('TERMINAL X', `That is the sift. ${keptCount} pairs were measured in the same basis, so those ${keptCount} bits are guaranteed to be opposite — which makes them a key. The other ${droppedCount} crossed bases, so their bits were noise, and we threw them away.`);
-      await this.say('TERMINAL X', 'My own results came out opposite to yours on every kept pair, so I inverted mine. We now hold the same key, and neither of us ever spoke it out loud.');
-      await this.say('TERMINAL X', 'The discarded pairs are not wasted — in a longer run those are exactly the pairs we would use to test for an eavesdropper. This line reads clean.');
-      await this.say('TERMINAL X', 'The password is decrypting. Our remaining bits agree — I can now help you reach my central chamber.');
+      this.setStatus('4 / 4 CORRELATIONS AGREE — NO EAVESDROPPER');
 
-      await sleep(300);
+      await this.say('TERMINAL X', 'All four agree. Perfectly opposite on every sacrificed pair, exactly as entanglement demands. Nobody has been measuring this line.');
+      await this.say('TERMINAL X', 'Those four are spent — we published them, so they cannot protect anything now. Eight pairs remain.');
+
+      this.phase = 'crypto';
+      this.busy = false;
+      this.buildPad();
+      this.showCrypto();
+    }
+
+    /* ---------------- step 3 : one-time pad ---------------- */
+
+    buildPad() {
+      const remaining = this.kept
+        .filter((i) => !this.sacrificed.includes(i))
+        .sort((a, b) => a - b);
+
+      this.pad = remaining.map((i) => PAIRS[i].result);
+      this.cipher = this.pad.map((bit, i) => bit ^ DOOR_CODE[i]);
+    }
+
+    renderBits(el, bits, extraClass) {
+      el.innerHTML = bits
+        .map((b) => `<span class="c2-bit-chip${extraClass ? ' ' + extraClass : ''}">${b}</span>`)
+        .join('');
+    }
+
+    showCrypto() {
+      this.panel.classList.add('crypto-mode');
+      this.cryptoEl.classList.add('shown');
+
+      this.renderBits(this.bitsKeyEl, this.pad);
+      this.renderBits(this.bitsCipherEl, this.cipher);
+
+      this.decryptBtn.disabled = false;
+      this.setStatus('X IS ENCRYPTING THE DOOR CODE WITH THE PAD');
+
+      this.say('TERMINAL X', 'Eight bits each. I will XOR the door code with the pad and transmit the result in the clear — the Warden can read it all it likes.', 'CONTINUE ▶')
+        .then(() => {
+          this.say('TERMINAL X', 'Now run it through the pad on your side and see what comes back.', 'CONTINUE ▶');
+        });
+    }
+
+    async decrypt() {
+      if (this.decrypting || this.solved) return;
+
+      this.decrypting = true;
+      this.decryptBtn.disabled = true;
+      this.setStatus('DECRYPTING WITH THE SHARED PAD...');
+      if (window.soundEngine) window.soundEngine.playClick();
+
+      await sleep(450);
+
+      const recovered = this.cipher.map((bit, i) => bit ^ this.pad[i]);
+
+      this.recoveredLine.classList.add('shown');
+      this.renderBits(this.bitsRecoveredEl, recovered, 'ok');
+
+      if (window.soundEngine) window.soundEngine.playSuccessArpeggio();
+
+      await sleep(600);
+      this.setStatus('DOOR CODE RECOVERED — CORRIDOR UNLOCKED');
+
+      await this.say('TERMINAL X', 'Same pad, same bits, and the door code comes back exactly. The Warden saw the whole transmission and learned nothing.');
+      await this.say('TERMINAL X', 'The door is unlocked. My central chamber is just beyond it.', 'ENTER THE CORE ▶');
+
+      this.solved = true;
       this.fx.openDoor();
+
       const glow = document.getElementById('c2-door-glow');
       if (glow) glow.classList.add('active');
       if (window.soundEngine) window.soundEngine.playDoorUnlock();
-      this.setStatus('CORRIDOR DOOR OPEN — CHAMBER 2 CLEARED');
 
       await sleep(700);
 
@@ -529,13 +692,11 @@
         tone: 'good',
         title: 'A key nobody heard.',
         body: `
-          <p>You kept every pair measured in the same basis. The two cross-basis pairs were discarded.</p>
-          <div class="key-block">
-            <div class="key-label">SHARED KEY</div>
-            <div class="key-strip">
-              ${bits.map((b) => `<span class="key-bit">${b}</span>`).join('')}
-            </div>
-            <div class="key-note">${key} — never transmitted</div>
+          <p>Twelve pairs shared a basis. Four were spent testing the line, and the other eight became a one-time pad that never touched the wire.</p>
+          <div class="rating-block">
+            <div class="rating-label">ONE-TIME PAD</div>
+            <div class="rating-value">${this.pad.length}</div>
+            <div class="rating-tier">BITS</div>
           </div>
           <p class="overlay-meta">Concept unlocked: <strong>entanglement &amp; quantum key distribution</strong></p>
         `,
@@ -544,6 +705,8 @@
         ]
       });
     }
+
+    /* ---------------- failures ---------------- */
 
     async onMismatch(badPicks) {
       this.busy = false;
@@ -574,9 +737,7 @@
           <ul class="outcome-list">${list}</ul>
           <p class="overlay-meta">Only pairs measured in the <strong>same basis</strong> are guaranteed to be opposite. The exact axis inside that basis can differ.</p>
         `,
-        actions: [
-          { label: '↺ SIFT AGAIN', primary: true, onClick: () => this.retry() }
-        ]
+        actions: [{ label: '↺ SIFT AGAIN', primary: true, onClick: () => this.retry() }]
       });
     }
 
@@ -586,29 +747,44 @@
 
       if (window.soundEngine) window.soundEngine.playFailBuzz();
       this.fx.failDoor();
-      this.setStatus('KEY TOO SHORT TO DECRYPT THE PASSWORD');
+      this.setStatus('KEY TOO SHORT FOR THE PAD');
 
       this.showOverlay({
         tag: 'KEY TOO SHORT',
         tone: 'bad',
         title: 'Nothing wrong — just incomplete.',
         body: `
-          <p>Every pair you kept was valid. But you only kept <strong>${keptCount}</strong>, and the password is encrypted against the full sifted key.</p>
-          <p>X needs <em>every</em> same-basis pair, not just some of them. Compare the R/D tags on each row and keep all of the matches.</p>
+          <p>Every pair you kept was valid. But you only kept <strong>${keptCount}</strong>, and we need twelve before four can be sacrificed and eight left over.</p>
+          <p>X needs <em>every</em> same-basis pair. Compare the R/D tags on each row and keep all of the matches.</p>
         `,
-        actions: [
-          { label: '↺ SIFT AGAIN', primary: true, onClick: () => this.retry() }
-        ]
+        actions: [{ label: '↺ SIFT AGAIN', primary: true, onClick: () => this.retry() }]
       });
     }
 
     retry() {
       this.hideOverlay();
+      this.clearCrypto();
+      this.phase = 'sift';
       this.selected.clear();
+      this.kept = [];
+      this.sacrificed = [];
+      this.pad = [];
+      this.cipher = [];
       this.busy = false;
+      this.decrypting = false;
+      shufflePairs();
       this.renderRows();
       this.updateCounter();
       this.setStatus('KEEP EVERY PAIR MEASURED IN THE SAME BASIS');
+    }
+
+    clearCrypto() {
+      this.panel.classList.remove('crypto-mode');
+      this.cryptoEl.classList.remove('shown');
+      this.recoveredLine.classList.remove('shown');
+      this.bitsKeyEl.innerHTML = '';
+      this.bitsCipherEl.innerHTML = '';
+      this.bitsRecoveredEl.innerHTML = '';
     }
 
     nextChamber() {

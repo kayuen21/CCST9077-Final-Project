@@ -301,47 +301,46 @@
   }
 
   /* ======================================================================
-     GAME LOGIC — three escalating locks
+     GAME LOGIC — two rounds of ten boxes
      ====================================================================== */
 
   /**
-   * Each lock hands the player a set of sealed boxes and a power budget.
+   * Ten boxes sit in a row. Each ball is either CERTAIN (settled on the side it
+   * started) or SUPERPOSED (in two places at once).
    *
-   * The boxes are opaque: nothing on the rack says whether a given ball is
-   * certain or still in two places at once. The only feedback is the counter,
-   * which reports HOW MANY are unresolved. Shaking one box changes that count
-   * by exactly one, so each shake tells you what that box was — a box that was
-   * split becomes certain (count falls) and a box that was certain becomes
-   * split (count rises, and one more shake puts it back).
+   * A shake flips the box you click AND the boxes immediately beside it. Box 1
+   * has one neighbour, box 10 has one neighbour, everything between has two.
    *
-   * Because the counter always tells you what your last move did, a careful
-   * player can always reach zero. Nothing here depends on guessing.
+   * That turns the round into a Lights Out puzzle: the shake set is a vector x
+   * over GF(2), and clearing the row means A·x = s, where A has 1s on the main
+   * diagonal and the two adjacent diagonals. For n = 10, det(A) = -1, so A is
+   * invertible and EVERY starting arrangement has exactly one solution. The
+   * round is therefore always winnable and never a guess — only the solution
+   * is not obvious, which is the point.
    *
-   *   Lock 1: 1 box,  1 unresolved, 2 power  -> learn shake + read the counter
-   *   Lock 2: 3 boxes, all unresolved, 2 power -> SHAKE ALL BOXES is the answer
-   *   Lock 3: 4 boxes, 1 unresolved, 3 power  -> SHAKE ALL BOXES is now a mistake
+   *   Game 1: all balls began LEFT.  Some were shaken -> superposed.
+   *   Game 2: all balls began RIGHT. Some were shaken -> superposed.
+   *
+   * Only certainty is shown, never which side a ball is on.
    */
+  const BOX_COUNT = 10;
+
   const LOCKS = [
     {
-      power: 2,
-      body: 'The door opens only if the ball is found on the <strong>LEFT</strong>.',
-      accent: 'Find a method that guarantees success. Do not rely on luck.',
-      balls: [{ split: true }],
-      intro: 'ONE BOX — FIND A METHOD THAT GUARANTEES THE LEFT'
+      side: 'LEFT',
+      body: 'Ten boxes. Every ball began on the <strong>LEFT</strong>, and then the Warden shook some of them, leaving those balls superposed.',
+      accent: 'Remember: a shake also moves the boxes on either side.',
+      accent: 'The lock opens when all ten balls are certain on LEFT again.',
+      splitCount: 4,
+      intro: 'GAME 1 — SETTLE ALL TEN ON THE LEFT'
     },
     {
-      power: 2,
-      body: 'Three boxes. The door opens only when <strong>every ball is certain</strong>.',
-      accent: 'You may shake one box, or shake every box at once.',
-      balls: [{ split: true }, { split: true }, { split: true }],
-      intro: 'THREE BOXES — EVERY BALL IS IN TWO PLACES AT ONCE'
-    },
-    {
-      power: 3,
-      body: 'Four boxes. The door opens only when <strong>every ball has settled</strong>.',
-      accent: 'Shaking every box also moves the ones that were already fine.',
-      balls: [{ split: false }, { split: true }, { split: false }, { split: false }],
-      intro: 'FOUR BOXES — ONLY ONE BALL HAS NO POSITION'
+      side: 'RIGHT',
+      body: 'Ten fresh boxes. This time every ball began on the <strong>RIGHT</strong>, and the Warden shook some of them, leaving those balls superposed.',
+      accent: 'Remember: a shake also moves the boxes on either side.',
+      accent: 'The lock opens when all ten balls are certain on RIGHT again.',
+      splitCount: 6,
+      intro: 'GAME 2 — SETTLE ALL TEN ON THE RIGHT'
     }
   ];
 
@@ -363,9 +362,6 @@
       this.plaqueBodyEl = document.getElementById('c1-plaque-body');
       this.plaqueAccentEl = document.getElementById('c1-plaque-accent');
 
-      this.shakeAllBtn = document.getElementById('c1-shake-all');
-      this.openBtn = document.getElementById('c1-open');
-
       this.dialogue = document.getElementById('c1-dialogue');
       this.speakerEl = document.getElementById('c1-speaker');
       this.textEl = document.getElementById('c1-text');
@@ -382,6 +378,8 @@
       this.power = 0;
       this.powerMax = 0;
       this.balls = [];
+      this.lockActions = 0;
+      this.lockPars = [0, 0];
       this.totalActions = 0;
       this.clearedLocks = 0;
       this.busy = false;
@@ -397,9 +395,6 @@
     }
 
     bind() {
-      this.shakeAllBtn.addEventListener('click', () => this.shakeAll());
-      this.openBtn.addEventListener('click', () => this.openBox());
-
       this.nextBtn.addEventListener('click', () => {
         if (this.typing) {
           this.finishTyping();
@@ -444,15 +439,14 @@
       this.fx.resize();
       this.fx.start();
       this.setStatus('CHAMBER 1 — THE SUPERPOSITION CHAMBER');
-      this.updateControls();
 
       await sleep(400);
-      await this.say('TERMINAL X', 'Welcome to Chamber 1 — the Superposition Chamber.');
-      await this.say('TERMINAL X', 'The Warden rebuilt this corridor\'s security around a quantum lock. Those boxes are it. Each holds one ball.');
-      await this.say('TERMINAL X', 'A ball that has settled shows you exactly where it sits — you will see it resting on the LEFT. A ball in superposition has no single position, so its box shows nothing but a smear.');
-      await this.say('TERMINAL X', 'A SHAKE flips a box. A settled ball goes back into superposition and vanishes from view. A superposed ball settles on the LEFT. SHAKE ALL BOXES does that to every box at once.');
-      await this.say('TERMINAL X', 'The door opens only when the counter above the rack reads zero. And it refuses luck: if any ball is still a smear when you open, that result does not count.');
-      await this.say('WARDEN', 'So the engineer wakes. No one is coming for you. My fleet is. Three locks stand between you and the corridor, and X has barely enough power to breathe — so let us see how much of it you burn on guesses.');
+      await this.say('TERMINAL X', 'Chamber 1. Two locks, ten boxes each.');
+      await this.say('TERMINAL X', 'Every ball inside is either certain, or in two places at once. A SHAKE flips the box you touch back and forth between those two states.');
+      await this.say('TERMINAL X', 'That is the catch: a shake does not stop at the box you clicked. The boxes on either side shake with it.');
+      await this.say('TERMINAL X', 'The first lock: every ball began on the LEFT, and the Warden shook some of them loose. Settle all ten and the door releases.');
+      await this.say('TERMINAL X', 'The second lock is the same problem mirrored: every ball began on the RIGHT. Walk out of both and the corridor is yours.');
+      await this.say('WARDEN', 'Two locks, ten boxes, and every shake you spend drags two innocent neighbours with it. Let us see how long you last.');
 
       document.getElementById('c1-console').classList.add('revealed');
       this.startLock(0);
@@ -486,7 +480,7 @@
           clearInterval(this.typeTimer);
           this.typing = false;
         }
-      }, 20);
+      }, 18);
     }
 
     finishTyping() {
@@ -496,23 +490,90 @@
       this.typing = false;
     }
 
+    setStatus(text) {
+      this.statusEl.innerHTML = `<span class="pulse-dot"></span> ${text}`;
+    }
+
+    /* ---------------- the neighbour rule ---------------- */
+
+    /** The box you click plus the boxes either side of it. */
+    targetsFor(index) {
+      return [index - 1, index, index + 1].filter((i) => i >= 0 && i < BOX_COUNT);
+    }
+
+    popcount(v) {
+      let c = 0;
+      let n = v;
+      while (n) {
+        c += n & 1;
+        n >>= 1;
+      }
+      return c;
+    }
+
+    /**
+     * Brute-force the one shake set that settles every box. Ten boxes means
+     * 1024 candidates, and the solution is unique, so the first hit is it.
+     */
+    solve(split) {
+      for (let mask = 0; mask < (1 << BOX_COUNT); mask++) {
+        const reach = new Array(BOX_COUNT).fill(0);
+        for (let i = 0; i < BOX_COUNT; i++) {
+          if (!(mask & (1 << i))) continue;
+          this.targetsFor(i).forEach((j) => { reach[j] ^= 1; });
+        }
+        if (reach.every((v, i) => v === split[i])) return mask;
+      }
+      return -1;
+    }
+
+    makeBalls(splitCount) {
+      const balls = Array.from({ length: BOX_COUNT }, () => ({ split: false }));
+      const order = Array.from({ length: BOX_COUNT }, (_, i) => i);
+
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+
+      order.slice(0, splitCount).forEach((i) => { balls[i].split = true; });
+      if (!balls.some((b) => b.split)) balls[0].split = true;
+
+      return balls;
+    }
+
     /* ---------------- lock setup ---------------- */
 
     startLock(index) {
       this.lockIndex = index;
       const cfg = LOCKS[index];
 
-      this.powerMax = cfg.power;
-      this.power = cfg.power;
-      this.balls = cfg.balls.map((b) => ({ split: b.split, found: null }));
+      // n = 10 is always solvable, but regenerate rather than hand out an
+      // impossible rack if that ever stops being true.
+      let balls;
+      let mask = -1;
+      for (let guard = 0; guard < 20 && mask < 0; guard++) {
+        balls = this.makeBalls(cfg.splitCount);
+        mask = this.solve(balls.map((b) => (b.split ? 1 : 0)));
+      }
+      if (mask < 0) mask = 0;
+
+      this.balls = balls;
+      const par = this.popcount(mask);
+
+      this.lockPars[index] = par;
+      this.lockActions = 0;
+      this.powerMax = Math.max(6, par + 4);
+      this.power = this.powerMax;
       this.lockDone = false;
       this.busy = false;
 
-      this.plaqueTitleEl.textContent = `CHAMBER 1 // LOCK ${index + 1}`;
+      this.plaqueTitleEl.textContent = `CHAMBER 1 // GAME ${index + 1}`;
       this.plaqueBodyEl.innerHTML = cfg.body;
       this.plaqueAccentEl.textContent = cfg.accent;
       this.lockNumEl.textContent = String(index + 1);
 
+      this.fx.reset();
       this.renderRack();
       this.renderPips();
       this.refreshDoorLocks();
@@ -534,23 +595,19 @@
             <div class="slot-ball"></div>
             <div class="slot-wave"></div>
           </div>
-          <div class="slot-state">${ball.split ? 'SUPERPOSED' : 'LEFT'}</div>
+          <div class="slot-state">${ball.split ? 'SUPERPOSED' : 'CERTAIN'}</div>
         `;
-        slot.addEventListener('click', () => this.shakeBall(i));
+        slot.addEventListener('click', () => this.shake(i));
         this.rackEl.appendChild(slot);
       });
     }
 
-    /** Tally of how many balls have no settled position. */
     renderUncertain() {
       const unresolved = this.balls.filter((b) => b.split).length;
-      const total = this.balls.length;
-
-      this.uncertainEl.textContent = `${unresolved} / ${total}`;
+      this.uncertainEl.textContent = `${unresolved} / ${this.balls.length}`;
       this.uncertainEl.classList.toggle('clear', unresolved === 0);
     }
 
-    /** Repaint one box after a shake: settled balls show LEFT, superposed do not. */
     refreshSlot(i) {
       const slot = this.rackEl.querySelector(`.slot[data-index="${i}"]`);
       if (!slot) return;
@@ -560,23 +617,7 @@
       slot.classList.toggle('settled', !ball.split);
 
       const state = slot.querySelector('.slot-state');
-      if (state) state.textContent = ball.split ? 'SUPERPOSED' : 'LEFT';
-    }
-
-    /** After OPEN the boxes are revealed, so their results are shown. */
-    revealSlot(i) {
-      const slot = this.rackEl.querySelector(`.slot[data-index="${i}"]`);
-      if (!slot) return;
-
-      const ball = this.balls[i];
-
-      // The ball has collapsed, so the box no longer hides anything.
-      slot.classList.remove('split');
-      slot.classList.add('settled', 'opened');
-      slot.classList.toggle('found-right', ball.found === 'RIGHT');
-
-      const state = slot.querySelector('.slot-state');
-      if (state) state.textContent = ball.found;
+      if (state) state.textContent = ball.split ? 'SUPERPOSED' : 'CERTAIN';
     }
 
     renderPips() {
@@ -603,65 +644,46 @@
 
     updateControls() {
       const canShake = !this.busy && !this.lockDone && this.power > 0;
-      this.shakeAllBtn.disabled = !canShake;
-      this.openBtn.disabled = this.busy || this.lockDone;
-
       this.rackEl.querySelectorAll('.slot').forEach((slot) => {
         slot.classList.toggle('locked', !canShake);
       });
     }
 
-    setStatus(text) {
-      this.statusEl.innerHTML = `<span class="pulse-dot"></span> ${text}`;
-    }
-
     /* ---------------- shaking ---------------- */
 
-    async shakeAll() {
-      await this.doShake(null);
-    }
-
-    async shakeBall(index) {
-      await this.doShake(index);
-    }
-
-    async doShake(index) {
+    async shake(index) {
       if (this.busy || this.lockDone || this.power <= 0) return;
 
       this.busy = true;
       this.power -= 1;
-      this.totalActions += 1;
+      this.lockActions += 1;
       this.updatePips();
       this.updateControls();
 
+      const targets = this.targetsFor(index);
+
       if (window.soundEngine) window.soundEngine.playQuantumShake();
-      this.fx.shake(index === null ? 1.15 : 0.7);
+      this.fx.shake(targets.length > 1 ? 1 : 0.7);
 
-      const targets = index === null
-        ? this.balls.map((_, i) => i)
-        : [index];
-
-      this.setStatus(index === null
-        ? 'SHAKING EVERY BOX...'
-        : `SHAKING BOX ${index + 1}...`);
+      this.setStatus(targets.length > 2
+        ? `BOX ${index + 1} — SHAKING ITS NEIGHBOURS TOO`
+        : `BOX ${index + 1} — ONE NEIGHBOUR`);
 
       targets.forEach((i) => {
         const slot = this.rackEl.querySelector(`.slot[data-index="${i}"]`);
         if (slot) slot.classList.add('shaking');
       });
 
-      await sleep(320);
+      await sleep(330);
 
       targets.forEach((i) => {
         this.balls[i].split = !this.balls[i].split;
         this.refreshSlot(i);
       });
 
-      // The tally follows every shake, so the player always knows how many
-      // balls are still without a position.
       this.renderUncertain();
 
-      await sleep(240);
+      await sleep(250);
 
       targets.forEach((i) => {
         const slot = this.rackEl.querySelector(`.slot[data-index="${i}"]`);
@@ -672,54 +694,13 @@
       this.updateControls();
 
       const remaining = this.balls.filter((b) => b.split).length;
+
       if (remaining === 0) {
-        this.setStatus('EVERY BOX IS CERTAIN — OPEN THEM');
+        await this.onLockCleared();
       } else if (this.power === 0) {
-        this.setStatus(`POWER DEPLETED — ${remaining} STILL IN TWO PLACES AT ONCE`);
+        await this.onPowerOut(remaining);
       } else {
         this.setStatus(`${remaining} STILL IN TWO PLACES AT ONCE`);
-      }
-    }
-
-    /* ---------------- opening ---------------- */
-
-    async openBox() {
-      if (this.busy || this.lockDone) return;
-
-      this.busy = true;
-      this.updateControls();
-      this.setStatus('OPENING THE BOXES...');
-      await sleep(280);
-
-      if (window.soundEngine) window.soundEngine.playCollapse();
-      this.fx.collapseFlash();
-
-      const hadSplit = this.balls.some((b) => b.split);
-
-      this.balls.forEach((ball, i) => {
-        if (ball.split) {
-          // Unobserved: the collapse is a coin flip, and it will not count.
-          ball.found = Math.random() < 0.5 ? 'LEFT' : 'RIGHT';
-          ball.split = false;
-        } else {
-          ball.found = 'LEFT';
-        }
-
-        this.revealSlot(i);
-
-        const slot = this.rackEl.querySelector(`.slot[data-index="${i}"]`);
-        if (slot) {
-          slot.classList.add('opening');
-          if (ball.found === 'RIGHT') slot.classList.add('wrong');
-        }
-      });
-
-      await sleep(750);
-
-      if (!hadSplit) {
-        await this.onLockCleared();
-      } else {
-        await this.onLockFailed();
       }
     }
 
@@ -729,107 +710,90 @@
       this.lockDone = true;
       this.busy = true;
       this.clearedLocks += 1;
+      this.totalActions += this.lockActions;
       this.refreshDoorLocks();
       this.updateControls();
 
-      this.setStatus(`LOCK ${this.lockIndex + 1} CLEARED`);
-
+      this.setStatus(`GAME ${this.lockIndex + 1} CLEARED`);
       if (window.soundEngine) window.soundEngine.playSuccessArpeggio();
+      this.fx.shake(1.5);
 
       await sleep(650);
 
       if (this.lockIndex === 0) {
-        await this.say('TERMINAL X', 'That is it. You changed the state before observing it. Opening immediately would have left your escape to chance.');
-        await this.say('WARDEN', 'One ball. One guess. Do not let it go to your head, engineer.');
-      } else if (this.lockIndex === 1) {
-        await this.say('TERMINAL X', 'Three of them needed steadying, and you spent only two shakes. A register shake moved all four at once — that is why it was worth it.');
-        await this.say('WARDEN', 'You reached for the whole register. Adorable. It will not save you on the last one.');
+        await this.say('TERMINAL X', 'All ten certain. You found it — and notice the solution was not the boxes you would have picked one at a time. Neighbours matter.');
+        await this.say('WARDEN', 'One lock. Do not celebrate. The second one starts from the other side.');
+        this.startLock(1);
       } else {
-        await this.say('TERMINAL X', 'Every ball certain, every ball LEFT. The final lock is giving way.');
-        await this.say('WARDEN', '...Fine. The exit is yours. For now. My fleet is patient.');
-      }
+        this.fx.openDoor();
+        if (window.soundEngine) setTimeout(() => window.soundEngine.playDoorUnlock(), 400);
 
-      const next = this.lockIndex + 1;
+        const glow = document.getElementById('c1-door-glow');
+        if (glow) glow.classList.add('active');
 
-      if (next < LOCKS.length) {
-        this.startLock(next);
-      } else {
+        await this.say('TERMINAL X', 'Every ball on the RIGHT and every ball certain. Both locks are open.');
+        await this.say('WARDEN', '...Fine. Take the corridor. It will not be so gentle.');
         this.finishChamber();
       }
     }
 
-    async onLockFailed() {
+    async onPowerOut(remaining) {
       this.lockDone = true;
       this.busy = true;
       this.updateControls();
 
       if (window.soundEngine) window.soundEngine.playFailBuzz();
       this.fx.failDoor();
-      this.setStatus('THE DOOR REJECTS A RESULT THAT WAS NOT GUARANTEED');
-
-      const lucky = this.balls.filter((b) => b.found === 'LEFT').length;
-      const total = this.balls.length;
-
-      const lines = this.balls
-        .map((b, i) => `<li>Box ${i + 1}: found on the <strong>${b.found}</strong></li>`)
-        .join('');
+      this.setStatus('X POWER DEPLETED — THE LOCK RESETS');
 
       this.showOverlay({
-        tag: 'LOCK REJECTED',
+        tag: 'OUT OF POWER',
         tone: 'bad',
-        title: 'Still in two places when you looked.',
+        title: 'The rack ran dry.',
         body: `
-          <p>You opened the boxes while the counter had not reached zero. At least one ball was still unresolved, so its position was decided by chance — and the door cannot trust a coin flip.</p>
-          <ul class="outcome-list">${lines}</ul>
-          <p class="overlay-meta">${lucky === total
-            ? 'Every ball happened to land on the LEFT — and the door still refused. Luck is not a method.'
-            : 'Bring the counter to zero before you open anything.'}</p>
+          <p>X has no charge left and <strong>${remaining}</strong> ball${remaining > 1 ? 's are' : ' is'} still in two places at once. The lock gives up on you and re-seeds itself.</p>
+          <p>Work left to right and count carefully — every shake costs you <em>three</em> boxes, not one.</p>
         `,
         actions: [
-          { label: '↺ RETRY THIS LOCK', primary: true, onClick: () => this.retryLock() }
+          { label: '↺ RETRY THIS GAME', primary: true, onClick: () => this.retryLock() }
         ]
       });
     }
 
     retryLock() {
       this.hideOverlay();
-      // Shakes already spent stay on the tally — the rating reflects the whole run.
       this.startLock(this.lockIndex);
     }
 
     finishChamber() {
-      const par = 3; // one shake per lock
+      this.solved = true;
+      const par = this.lockPars.reduce((a, b) => a + b, 0);
+
       let rating = 'ELEGANT';
-      let note = 'One shake per lock. You only ever touched the balls that needed it.';
+      let note = 'You used barely more shakes than the puzzles required.';
 
       if (this.totalActions > par) {
         rating = 'EFFICIENT';
-        note = 'A few extra shakes. Power well spent, but not optimal.';
+        note = 'A few extra shakes, but the neighbours make that understandable.';
       }
-      if (this.totalActions > par + 2) {
+      if (this.totalActions > par + 3) {
         rating = 'BRUTE FORCE';
-        note = 'You got there by force. The Warden is unimpressed; X is just glad to be out.';
+        note = 'You shook your way through it. The Warden is unimpressed; X is just glad it worked.';
       }
 
       this.setStatus('CHAMBER 1 CLEARED');
-      this.fx.openDoor();
-
-      const doorGlow = document.getElementById('c1-door-glow');
-      if (doorGlow) doorGlow.classList.add('active');
 
       this.showOverlay({
         tag: 'CHAMBER 1 CLEARED',
         tone: 'good',
-        title: 'Guaranteed, not lucky.',
+        title: 'Certain, all twenty.',
         body: `
-          <p>Three locks, all opened by certainty rather than chance.</p>
           <div class="rating-block">
             <div class="rating-label">SHAKES USED</div>
             <div class="rating-value">${this.totalActions}</div>
             <div class="rating-tier">${rating}</div>
           </div>
-          <p class="overlay-meta">${note}</p>
-          <p class="overlay-meta">Concept unlocked: <strong>superposition &amp; interference</strong></p>
+          <p class="overlay-meta">Concept unlocked: <strong>superposition</strong></p>
         `,
         actions: [
           { label: 'PROCEED TO CHAMBER 2 ▶', primary: true, onClick: () => this.nextChamber() }

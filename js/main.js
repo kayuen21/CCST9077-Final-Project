@@ -27,6 +27,10 @@ window.addEventListener('DOMContentLoaded', () => {
   const chamber4 = new Chamber4Game();
   window.chamber4 = chamber4;
 
+  // Initialize the finale
+  const finale = new Finale();
+  window.finale = finale;
+
   // Bind Enter Chamber 1 modal button
   const enterChamber1Btn = document.getElementById('enter-chamber-1-btn');
   if (enterChamber1Btn) {

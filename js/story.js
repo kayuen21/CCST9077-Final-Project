@@ -225,7 +225,7 @@ class IntroController {
     this.dialogueQueue = [
       {
         speaker: 'TERMINAL X',
-        text: 'Hey! Can you hear me? Wake up... Easy. The Warden\'s drones took your gear and left you in a holding cell. That was about an hour ago.',
+        text: 'Hey! Can you hear me? Wake up... Easy. The Warden\'s drones took your gear and left you in this cell. That was about an hour ago.',
         btnText: 'CONTINUE ▶'
       },
       {
@@ -235,22 +235,22 @@ class IntroController {
       },
       {
         speaker: 'TERMINAL X',
-        text: 'The Warden is not from Earth. It arrived on a signal, ahead of an invasion fleet. It is not here to break our machines. It is using me — my own systems — to freeze the world outside.',
+        text: 'The Warden is not from Earth. It is not here to break me. It is using me — my own systems — to freeze the world outside.',
         btnText: 'CONTINUE ▶'
       },
       {
         speaker: 'TERMINAL X',
-        text: 'It physically pulled three of my core algorithm modules, and it has locked every corridor behind quantum puzzles. Ordinary access codes will never work on these doors. Quantum laws will — and that is where I can help you.',
+        text: 'It physically pulled three of my core algorithm modules, and it has locked every corridor behind quantum puzzles. I need you to get to my core and restore my control.',
         btnText: 'ASK: "CAN YOU OPEN THIS CELL DOOR?" ▶'
       },
       {
         speaker: 'YOU',
-        text: '"Can you open this cell door?"',
+        text: 'But I need to get to your core first. Can you open this cell door?',
         btnText: 'LISTEN TO X ▶'
       },
       {
         speaker: 'TERMINAL X',
-        text: 'Yes! Look at the glowing lines on your floor. They connect this terminal directly to the door lock. I will discharge my remaining energy through the floor wires right now to blast the latch open. Stand back!',
+        text: 'Yes! I will discharge my remaining energy right now to blast the door open. Stand back!',
         btnText: 'BLAST THE LOCK! ⚡',
         action: () => this.triggerCellDoorBreach()
       }
@@ -353,7 +353,7 @@ class IntroController {
       }
 
       this.state = 'BREACHED';
-      this.setStatus('DOOR OPEN! CLICK DOOR TO ENTER CHAMBER 1');
+      this.setStatus('DOOR OPEN! CLICK DOOR TO ENTER CHAMBER 1, and good luck!');
 
       // Update door visuals
       const doorGlow = document.getElementById('door-breached-glow');

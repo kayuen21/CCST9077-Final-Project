@@ -16,7 +16,6 @@
       blocks: [
         { kind: 'p', text: 'By 2050, humanity has connected much of the world\'s essential infrastructure to <strong>X</strong>, an advanced AI powered by a global quantum-computing network.' },
         { kind: 'p', text: 'X coordinates traffic, balances electricity supplies, routes emergency services, manages food deliveries, and helps hospitals allocate lifesaving resources.' },
-        { kind: 'p', text: 'Humans still operate these systems. X keeps them working together at a scale no human team could manage alone.' }
       ],
       cta: 'CONTINUE ▶'
     },
@@ -27,7 +26,7 @@
       title: 'The Signal',
       blocks: [
         { kind: 'p', text: 'Then a signal arrives from beyond Earth.' },
-        { kind: 'p', text: 'Hidden inside it is an alien intelligence known as the <strong>Warden</strong>. Sent ahead of an invasion fleet, its mission is not to destroy humanity\'s machines — it is to turn humanity\'s dependence on them into a weapon.' },
+        { kind: 'p', text: 'Hidden inside it is an alien intelligence known as the <strong>Warden</strong>. Its mission is not to destroy humanity\'s machines — it is to turn humanity\'s dependence on them into a weapon.' },
         { kind: 'p', text: 'The Warden infiltrates X\'s network and seizes its central command system. Across the planet, coordinated services begin to fail. Trains stop between stations. Cargo ships lose their routes. Power grids fall out of balance. Emergency calls pile up while ambulances sit trapped behind frozen traffic signals.' }
       ],
       cta: 'CONTINUE ▶'
@@ -45,7 +44,7 @@
       ],
       callout: {
         label: 'YOUR MISSION',
-        text: 'You are a human emergency-systems engineer who volunteers to enter X\'s central facility. You know how to repair its hardware, but the Warden has rewritten the building\'s security systems. Ordinary access codes no longer work.'
+        text: 'You are a human emergency-systems engineer who volunteers to enter X\'s central facility and fight the Warden.'
       },
       cta: 'CONTINUE ▶'
     },
@@ -56,7 +55,7 @@
       title: 'Captured',
       blocks: [
         { kind: 'p', text: 'You enter through a maintenance passage. Before you reach the core, the Warden detects you.' },
-        { kind: 'p', text: 'Security drones confiscate your device, lock you in a holding cell — and you lose consciousness.' }
+        { kind: 'p', text: 'Security drones lock you in a cell — and you lose consciousness.' }
       ],
       cta: 'PROCEED TO BRIEFING ▶'
     }

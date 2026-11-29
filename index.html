@@ -165,7 +165,7 @@
         <div id="c1-inscription">
           <div class="plaque-title" id="c1-plaque-title">CHAMBER 1 // DIRECTIVE</div>
           <p class="plaque-body" id="c1-plaque-body">
-            The door opens only if the ball is found on the <strong>LEFT</strong>.
+            The door opens only if the ball is found all on the <strong>LEFT or RIGHT</strong>.
           </p>
           <p class="plaque-accent" id="c1-plaque-accent">
             Find a method that guarantees success. Do not rely on luck.
@@ -178,7 +178,7 @@
             <div class="lock-indicator">
               <span class="lock-word">LOCK</span>
               <span class="lock-num" id="c1-lock-num">1</span>
-              <span class="lock-total">/ 3</span>
+              <span class="lock-total">/ 2</span>
             </div>
 
             <div class="power-meter">
@@ -189,7 +189,6 @@
             <div class="door-locks" id="c1-door-locks">
               <div class="dl-seg" data-lock="1"></div>
               <div class="dl-seg" data-lock="2"></div>
-              <div class="dl-seg" data-lock="3"></div>
             </div>
           </div>
 
@@ -200,12 +199,8 @@
 
           <div class="rack" id="c1-rack"></div>
 
-          <div class="build-controls">
-            <button class="c1-action-btn shake" id="c1-shake-all">
-              <span class="btn-icon">〰</span> SHAKE ALL BOXES
-            </button>
-            <span class="action-hint">— or click a single box</span>
-            <button class="c1-run-btn" id="c1-open">◉ OPEN THE BOXES</button>
+          <div class="c1-hint-row">
+            <span class="c1-hint">Click a box to shake it — the boxes on either side shake too.</span>
           </div>
         </div>
 
@@ -294,15 +289,33 @@
             <div class="c2-panel-sub"><span class="sub-r">R</span> rectilinear · <span class="sub-d">D</span> diagonal</div>
           </div>
 
-          <div class="c2-table-head">
-            <span>PAIR</span>
-            <span>YOUR AXIS</span>
-            <span>YOUR BIT</span>
-            <span>X'S AXIS</span>
-            <span>KEEP</span>
+          <div class="c2-table-wrap" id="c2-table-wrap">
+            <div class="c2-table-head">
+              <span>PAIR</span>
+              <span>YOUR AXIS</span>
+              <span>YOUR BIT</span>
+              <span>X'S AXIS</span>
+              <span>KEEP</span>
+            </div>
+
+            <div class="c2-rows" id="c2-rows"></div>
           </div>
 
-          <div class="c2-rows" id="c2-rows"></div>
+          <div class="c2-crypto" id="c2-crypto">
+            <div class="c2-crypto-line">
+              <span class="c2-crypto-label">ONE-TIME PAD</span>
+              <span class="c2-bits" id="c2-bits-key"></span>
+            </div>
+            <div class="c2-crypto-line">
+              <span class="c2-crypto-label">TRANSMITTED</span>
+              <span class="c2-bits cipher" id="c2-bits-cipher"></span>
+            </div>
+            <button id="c2-decrypt" class="c2-keep-btn">DECRYPT ▶</button>
+            <div class="c2-crypto-line recovered" id="c2-recovered-line">
+              <span class="c2-crypto-label">RECOVERED</span>
+              <span class="c2-bits" id="c2-bits-recovered"></span>
+            </div>
+          </div>
 
           <div class="c2-panel-foot">
             <div class="c2-selected" id="c2-selected">SELECTED: 0</div>
@@ -500,6 +513,49 @@
       </div>
     </div>
 
+    <!-- ============================================================
+         FINALE : X AGAINST THE WARDEN
+         ============================================================ -->
+    <div id="finale-scene">
+      <div id="fin-stage">
+        <img id="fin-bg" src="assets/story5.gif" alt="Earth after the Warden leaves">
+        <canvas id="fin-canvas"></canvas>
+
+        <div id="fin-door-glow"></div>
+
+        <div class="vignette-overlay"></div>
+        <div class="scanlines"></div>
+
+        <div class="fin-title" id="fin-title">X // RESTORED</div>
+
+        <div id="fin-dialogue">
+          <div class="dialogue-header">
+            <div class="speaker-container">
+              <div class="quantum-avatar">
+                <div class="quantum-ring"></div>
+                <div class="quantum-orb"></div>
+              </div>
+              <span id="fin-speaker">TERMINAL X</span>
+            </div>
+            <span class="dialogue-status" id="fin-link">FINAL SEQUENCE</span>
+          </div>
+          <div id="fin-text"></div>
+          <div class="dialogue-footer">
+            <button id="fin-next" class="action-btn">CONTINUE ▶</button>
+          </div>
+        </div>
+
+        <div id="fin-overlay">
+          <div class="c1-overlay-card" id="fin-overlay-card">
+            <div class="overlay-tag" id="fin-overlay-tag">THE END</div>
+            <h2 class="overlay-title" id="fin-overlay-title"></h2>
+            <div class="overlay-body" id="fin-overlay-body"></div>
+            <div class="overlay-actions" id="fin-overlay-actions"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Start / Standby Screen -->
     <div id="standby-screen">
       <div class="standby-bg-wrapper">
@@ -518,13 +574,6 @@
               <span class="pulse-dot"></span> MISSION BRIEFING
             </div>
             <div class="briefing-status">STATUS: CRITICAL LOCKDOWN</div>
-          </div>
-
-          <div class="briefing-section">
-            <div class="briefing-label"><span class="icon">🔒</span> The Premise</div>
-            <p class="briefing-text">
-              You wake in a holding cell inside X's central facility, seized by the <strong>Warden</strong> — an alien intelligence that arrived ahead of an invasion fleet. Its drones took your toolkit and left you here. On the wall, a damaged terminal flickers to life: it is <strong>X</strong>, the quantum computer that once ran the world's infrastructure. The Warden has pulled three of its core algorithm modules and locked every exit.
-            </p>
           </div>
 
           <div class="briefing-section">
@@ -574,12 +623,8 @@
       <h2 class="modal-title">Chamber 1: The Superposition Chamber</h2>
       <div class="modal-desc">
         <p><strong>The Magic Boxes</strong></p>
-        <p>Sealed boxes float above a pedestal. Each holds one ball, found on the <strong>LEFT</strong> or the <strong>RIGHT</strong> when the box is opened.</p>
-        <p>Every ball started on the LEFT. Then the machine applied quantum shakes, and the boxes have stayed shut ever since.</p>
-        <br>
-        <p>A ball that has settled is <strong>visible on the LEFT</strong>. A ball in superposition has no position at all, so its box shows only a smear.</p>
-        <p>Shaking a settled box puts it back into superposition. The door opens only when <strong>every ball has settled</strong>.</p>
-        <p>Three locks stand between you and the corridor, and X has only so much power.</p>
+        <p>Each of them holds one ball, found on the <strong>LEFT</strong> or the <strong>RIGHT</strong> when the box is opened.</p>
+        <p>Every ball started on the LEFT or RIGHT. Then the machine applied quantum shakes to some of them, and the boxes have stayed shut ever since.</p>
       </div>
       <div class="modal-actions">
         <button id="enter-chamber-1-btn" class="action-btn">ENTER CHAMBER 1 ▶</button>
@@ -596,6 +641,7 @@
   <script src="js/chamber2.js"></script>
   <script src="js/chamber3.js"></script>
   <script src="js/chamber4.js"></script>
+  <script src="js/finale.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

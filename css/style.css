@@ -1488,7 +1488,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 11px;
+  gap: 9px;
   min-height: 96px;
   padding: 2px 0 8px;
   flex-wrap: wrap;
@@ -1496,8 +1496,8 @@ html, body {
 
 .slot {
   position: relative;
-  width: 86px;
-  padding: 9px 6px 7px;
+  width: 78px;
+  padding: 8px 5px 6px;
   border: 1px solid rgba(0, 240, 255, 0.22);
   border-radius: 6px;
   background: rgba(10, 20, 38, 0.72);
@@ -1539,7 +1539,7 @@ html, body {
 .slot-ball {
   position: absolute;
   top: 50%;
-  left: 24%;
+  left: 50%;
   translate: -50% -50%;
   width: 17px;
   height: 17px;
@@ -1594,8 +1594,8 @@ html, body {
   50% { opacity: 1; transform: scaleX(1.1); }
 }
 
-/* Settled: ball shown on the LEFT */
-.slot.settled .slot-ball { opacity: 1; left: 24%; }
+/* Settled: one solid ball. The side it sits on is never shown. */
+.slot.settled .slot-ball { opacity: 1; left: 50%; }
 .slot.settled .slot-wave { opacity: 0; }
 
 /* Superposed: no position to show */
@@ -1655,6 +1655,19 @@ html, body {
   font-size: 9.5px;
   letter-spacing: 1.2px;
   color: #455a6e;
+  text-transform: uppercase;
+}
+
+.c1-hint-row {
+  display: flex;
+  justify-content: center;
+  padding-top: 4px;
+}
+
+.c1-hint {
+  font-size: 9.5px;
+  letter-spacing: 1.3px;
+  color: #4e6a80;
   text-transform: uppercase;
 }
 
@@ -1838,7 +1851,8 @@ html, body {
 #c1-overlay,
 #c2-overlay,
 #c3-overlay,
-#c4-overlay {
+#c4-overlay,
+#fin-overlay {
   position: absolute;
   inset: 0;
   z-index: 9;
@@ -1855,7 +1869,8 @@ html, body {
 #c1-overlay.active,
 #c2-overlay.active,
 #c3-overlay.active,
-#c4-overlay.active {
+#c4-overlay.active,
+#fin-overlay.active {
   opacity: 1;
   pointer-events: auto;
 }
@@ -1876,7 +1891,8 @@ html, body {
 #c1-overlay.active .c1-overlay-card,
 #c2-overlay.active .c1-overlay-card,
 #c3-overlay.active .c1-overlay-card,
-#c4-overlay.active .c1-overlay-card {
+#c4-overlay.active .c1-overlay-card,
+#fin-overlay.active .c1-overlay-card {
   transform: translateY(0) scale(1);
 }
 
@@ -2202,7 +2218,7 @@ html, body {
   text-align: center;
 }
 
-.c2-rows {
+.c2-table-wrap {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -2210,10 +2226,89 @@ html, body {
   scrollbar-color: rgba(0, 240, 255, 0.35) transparent;
 }
 
-.c2-rows::-webkit-scrollbar { width: 4px; }
-.c2-rows::-webkit-scrollbar-thumb {
+.c2-table-wrap::-webkit-scrollbar { width: 4px; }
+.c2-table-wrap::-webkit-scrollbar-thumb {
   background: rgba(0, 240, 255, 0.35);
   border-radius: 2px;
+}
+
+.c2-crypto {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  padding: 6px 4px 10px;
+}
+
+.c2-crypto.shown { display: flex; }
+
+#c2-panel.crypto-mode .c2-table-wrap,
+#c2-panel.crypto-mode .c2-panel-foot { display: none; }
+
+.c2-crypto-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  background: rgba(4, 10, 20, 0.7);
+  border: 1px solid rgba(0, 240, 255, 0.22);
+  border-radius: 5px;
+}
+
+.c2-crypto-label {
+  flex: 0 0 122px;
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: #6b8299;
+  font-weight: 700;
+}
+
+.c2-bits {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.c2-bit-chip {
+  width: 26px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 800;
+  color: #04121c;
+  background: linear-gradient(135deg, #8ff9ff 0%, #00c2e6 100%);
+  box-shadow: 0 0 12px rgba(0, 240, 255, 0.4);
+}
+
+.c2-bits.cipher .c2-bit-chip {
+  color: #2a0716;
+  background: linear-gradient(135deg, #ffb3e0 0%, #ff5aa8 100%);
+  box-shadow: 0 0 12px rgba(255, 120, 200, 0.4);
+}
+
+.c2-bits .c2-bit-chip.ok {
+  color: #04120a;
+  background: linear-gradient(135deg, #9dffd0 0%, #00e07a 100%);
+  box-shadow: 0 0 12px rgba(0, 255, 136, 0.45);
+}
+
+.c2-crypto .c2-keep-btn {
+  align-self: flex-end;
+  margin-left: 0;
+}
+
+.c2-crypto-line.recovered {
+  display: none;
+  border-color: rgba(0, 255, 136, 0.45);
+  background: rgba(0, 255, 136, 0.07);
+}
+
+.c2-crypto-line.recovered.shown {
+  display: flex;
+  animation: pro-rise 0.45s both cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .c2-row {
@@ -2370,6 +2465,26 @@ html, body {
 .c2-row.kept {
   background: rgba(0, 255, 136, 0.12);
   border-color: rgba(0, 255, 136, 0.5);
+}
+
+/* Kept rows are the only ones selectable in the sacrifice step, so their
+   selection and sacrifice states have to outrank the plain .kept styling. */
+.c2-row.kept.selected {
+  background: rgba(0, 240, 255, 0.16);
+  border-color: rgba(0, 240, 255, 0.8);
+  box-shadow: inset 0 0 14px rgba(0, 240, 255, 0.14);
+}
+
+.c2-row.kept.sacrificed {
+  background: rgba(255, 183, 0, 0.12);
+  border-color: rgba(255, 183, 0, 0.6);
+  opacity: 0.8;
+}
+
+.c2-row.sacrificed {
+  background: rgba(255, 183, 0, 0.1);
+  border-color: rgba(255, 183, 0, 0.55);
+  opacity: 0.75;
 }
 
 .c2-row.discarded {
@@ -3697,6 +3812,175 @@ html, body {
   #c4-panel { max-height: 54%; padding: 9px 12px; }
   .c4-outcome { width: 60px; height: 60px; font-size: 38px; }
   .c4-ind { top: -28px; font-size: 19px; }
+}
+
+/* ==========================================================================
+   FINALE : X AGAINST THE WARDEN
+   ========================================================================== */
+
+#finale-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 49;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 1s ease, visibility 1s;
+}
+
+#finale-scene.visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+#fin-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-width: calc(100vh * (16 / 9));
+  max-height: calc(100vw * (9 / 16));
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+}
+
+#fin-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+#fin-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Sits over X's core tower in story5.gif; lights up when the planet recovers. */
+#fin-door-glow {
+  position: absolute;
+  left: 47%;
+  top: 7%;
+  width: 21%;
+  height: 55%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(120, 240, 255, 0.4) 0%, transparent 72%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
+  transition: opacity 1.4s ease;
+}
+
+#fin-door-glow.active {
+  opacity: 1;
+  animation: c1-door-pulse 2.4s infinite alternate ease-in-out;
+}
+
+#fin-stage.fin-recover {
+  animation: fin-recover-flash 1.7s ease-out;
+}
+
+@keyframes fin-recover-flash {
+  0% { filter: brightness(1) saturate(1); }
+  22% { filter: brightness(1.45) saturate(1.35); }
+  100% { filter: brightness(1) saturate(1); }
+}
+
+.fin-title {
+  position: absolute;
+  top: 6%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 4px;
+  font-weight: 800;
+  color: var(--color-cyan);
+  text-transform: uppercase;
+  text-shadow: 0 0 18px rgba(0, 240, 255, 0.6);
+  white-space: nowrap;
+}
+
+#fin-dialogue {
+  position: absolute;
+  left: 50%;
+  bottom: 8%;
+  transform: translateX(-50%) translateY(14px);
+  width: 62%;
+  max-width: 780px;
+  z-index: 8;
+  background: var(--color-panel-bg);
+  border: 1px solid var(--color-panel-border);
+  border-radius: 6px;
+  padding: 16px 20px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 0 35px rgba(0, 0, 0, 0.9), 0 0 20px rgba(0, 240, 255, 0.15);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+#fin-dialogue.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+
+#fin-dialogue.warden {
+  border-color: rgba(255, 51, 102, 0.55);
+  box-shadow: 0 0 35px rgba(0, 0, 0, 0.9), 0 0 26px rgba(255, 51, 102, 0.28);
+}
+
+#fin-dialogue.warden #fin-speaker { color: var(--color-crimson); }
+#fin-dialogue.warden #fin-text {
+  color: #ffd7e0;
+  text-shadow: 0 0 10px rgba(255, 51, 102, 0.35);
+}
+#fin-dialogue.warden .quantum-orb {
+  background: var(--color-crimson);
+  box-shadow: 0 0 12px var(--color-crimson);
+}
+#fin-dialogue.warden .quantum-ring { border-color: var(--color-crimson); }
+
+#fin-text {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #f1f5f9;
+  min-height: 48px;
+  margin-bottom: 10px;
+}
+
+#fin-dialogue .dialogue-header {
+  margin-bottom: 9px;
+  padding-bottom: 7px;
+}
+
+#fin-dialogue .dialogue-footer {
+  justify-content: flex-end;
+}
+
+#fin-stage.fin-shake {
+  animation: shake 0.12s infinite;
+}
+
+@media (max-width: 1000px) {
+  #fin-dialogue { width: 76%; }
+}
+
+@media (max-height: 820px) {
+  #fin-dialogue { bottom: 5%; padding: 12px 16px; }
+  #fin-text { font-size: 12.5px; min-height: 38px; }
 }
 
 /* ==========================================================================

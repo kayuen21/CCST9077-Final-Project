@@ -30,9 +30,9 @@
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   const TILES = [
-    { id: 'prepare', label: 'PREPARE SUPERPOSITION', note: 'spread the register over all eight inputs' },
-    { id: 'query', label: 'QUERY CARDS', note: 'let the hidden function mark each path' },
-    { id: 'interfere', label: 'INTERFERE', note: 'cancel the paths that cannot be the answer' },
+    { id: 'prepare', label: 'PREPARE SUPERPOSITION', note: 'prepare a quantum indicator' },
+    { id: 'query', label: 'QUERY CARDS', note: 'use the quantum indicator to request the colour of each card' },
+    { id: 'interfere', label: 'INTERFERE', note: 'cancel or accumulate weight' },
     { id: 'measure', label: 'MEASURE', note: 'read the surviving result' },
     // Plausible-sounding trap; it must not be visually distinguishable.
     { id: 'decoy', label: "REVEAL EVERY CARD'S COLOUR", note: 'inspect all eight at the same time' }
@@ -916,25 +916,26 @@
       await sleep(400);
       await this.say('WARDEN', 'You did not uncover every card. You uncovered exactly what you needed.', 'CONTINUE ▶', true);
       await this.say('TERMINAL X', 'One query. That is all a Deutsch–Jozsa circuit ever needs — the answer was in the interference, not in the cards.', 'CONTINUE ▶', false);
-      await this.say('TERMINAL X', 'The exit is unlocking. Go. I will keep the Warden talking.', 'ESCAPE ▶', false);
+      await this.say('TERMINAL X', 'And now my modules are back and my circuits are clean. There is one thing left in this facility that is not a lock.', 'CONTINUE ▶', false);
 
-      this.showOverlay({
-        tag: 'YOU ESCAPED',
-        tone: 'good',
-        title: 'One query was enough.',
-        body: `
-          <p>The eight phases came together and <strong>${this.allSameSign ? `reinforced into a single ${this.reinforcedSign}` : 'cancelled to nothing'}</strong> — and the cards confirm it: the deal was <strong>${this.isConstant ? 'all one colour' : 'four red, four black'}</strong>.</p>
-          <div class="rating-block">
-            <div class="rating-label">CARDS REVEALED BY X</div>
-            <div class="rating-value">0</div>
-            <div class="rating-tier">ALL OF THEM, ANYWAY</div>
-          </div>
-          <p class="overlay-meta">Concept unlocked: <strong>Deutsch–Jozsa &amp; the Walsh–Hadamard transform</strong></p>
-        `,
-        actions: [
-          { label: '↺ PLAY AGAIN', primary: true, onClick: () => window.location.reload() }
-        ]
-      });
+      // The card game was the last lock. What is left is the Warden itself.
+      if (window.finale) {
+        this.fx.stop();
+        window.finale.start();
+      } else {
+        this.showOverlay({
+          tag: 'YOU ESCAPED',
+          tone: 'good',
+          title: 'One query was enough.',
+          body: `
+            <p>The eight phases came together and <strong>${this.allSameSign ? `reinforced into a single ${this.reinforcedSign}` : 'cancelled to nothing'}</strong> — and the cards confirm it: the deal was <strong>${this.isConstant ? 'all one colour' : 'four red, four black'}</strong>.</p>
+            <p class="overlay-meta">Concept unlocked: <strong>Deutsch–Jozsa &amp; interference</strong></p>
+          `,
+          actions: [
+            { label: '↺ PLAY AGAIN', primary: true, onClick: () => window.location.reload() }
+          ]
+        });
+      }
     }
 
     async onWrong() {
