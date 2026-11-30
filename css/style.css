@@ -3815,7 +3815,7 @@ html, body {
 }
 
 /* ==========================================================================
-   FINALE : X AGAINST THE WARDEN
+   FINALE : THE WARDEN WITHDRAWS
    ========================================================================== */
 
 #finale-scene {
@@ -3848,52 +3848,15 @@ html, body {
   overflow: hidden;
 }
 
+/* The scene itself: assets/story5.mp4, filling the 16:9 stage. */
 #fin-bg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  background: #000;
   pointer-events: none;
-}
-
-#fin-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 2;
-}
-
-/* Sits over X's core tower in story5.gif; lights up when the planet recovers. */
-#fin-door-glow {
-  position: absolute;
-  left: 47%;
-  top: 7%;
-  width: 21%;
-  height: 55%;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(120, 240, 255, 0.4) 0%, transparent 72%);
-  opacity: 0;
-  pointer-events: none;
-  z-index: 3;
-  transition: opacity 1.4s ease;
-}
-
-#fin-door-glow.active {
-  opacity: 1;
-  animation: c1-door-pulse 2.4s infinite alternate ease-in-out;
-}
-
-#fin-stage.fin-recover {
-  animation: fin-recover-flash 1.7s ease-out;
-}
-
-@keyframes fin-recover-flash {
-  0% { filter: brightness(1) saturate(1); }
-  22% { filter: brightness(1.45) saturate(1.35); }
-  100% { filter: brightness(1) saturate(1); }
 }
 
 .fin-title {
@@ -3968,10 +3931,6 @@ html, body {
 
 #fin-dialogue .dialogue-footer {
   justify-content: flex-end;
-}
-
-#fin-stage.fin-shake {
-  animation: shake 0.12s infinite;
 }
 
 @media (max-width: 1000px) {
