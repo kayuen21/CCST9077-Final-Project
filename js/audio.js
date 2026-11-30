@@ -95,6 +95,8 @@ class QuantumAudio {
   // Typewriter soft high-tech chirp
   playTerminalType() {
     if (!this.ctx || this.isMuted) return;
+    // Speech is carrying the line; stay out of its way.
+    if (window.voice && window.voice.speaking) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();

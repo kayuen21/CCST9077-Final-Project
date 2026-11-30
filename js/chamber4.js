@@ -342,6 +342,7 @@
     /* ---------------- entry ---------------- */
 
     async enter() {
+      if (window.voice) window.voice.stop();
       document.getElementById('chamber3-scene').classList.remove('visible');
 
       if (this.hasEntered) {
@@ -363,9 +364,8 @@
       await sleep(500);
       await this.say('TERMINAL X', 'This is as far as I can walk you. The last door is the Warden\'s own, and it will not take a code.', 'CONTINUE ▶', false);
       await this.say('WARDEN', 'Eight cards. Each one is a colour, and each one is hidden. The eight together are either all one colour, or exactly half red and half black.', 'CONTINUE ▶', true);
-      await this.say('WARDEN', 'You may use X\'s reader once. Once. Answer correctly and you walk out. Answer wrongly, and you stay down here with me.', 'CONTINUE ▶', true);
-      await this.say('TERMINAL X', 'The reader is a Deutsch–Jozsa circuit. Prepare all eight inputs at once, query the cards, let interference cancel what cannot be true, then measure. Every step has to be in that order.', 'CONTINUE ▶', false);
-      await this.say('TERMINAL X', 'If you measure before you interfere, all you will get is noise. Build the sequence first.', 'BUILD THE SEQUENCE ▶', false);
+      await this.say('TERMINAL X', 'Remember to prepare all eight inputs at once, query the cards, let interference cancel or amplify the results, then measure. Every step has to be in that order.', 'CONTINUE ▶', false);
+      await this.say('TERMINAL X', 'If you measure before you interfere, then there will be no quantum advantage. Build the sequence first.', 'BUILD THE SEQUENCE ▶', false);
 
       this.panel.classList.add('revealed');
       this.deck = TILES.map((t) => t.id);
@@ -383,6 +383,7 @@
         this.linkEl.textContent = isWarden ? 'WARDEN CHANNEL' : 'X — FULL POWER';
         this.nextBtn.textContent = btnLabel || 'CONTINUE ▶';
         this.dialogue.classList.add('visible');
+        if (window.voice) window.voice.speak(text, speaker);
         this.typeText(text);
       });
     }

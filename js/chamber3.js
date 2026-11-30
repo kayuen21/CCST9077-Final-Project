@@ -271,6 +271,7 @@
     /* ---------------- entry ---------------- */
 
     async enter() {
+      if (window.voice) window.voice.stop();
       document.getElementById('chamber2-scene').classList.remove('visible');
 
       if (this.hasEntered) {
@@ -304,6 +305,7 @@
         this.speakerEl.textContent = speaker;
         this.nextBtn.textContent = btnLabel || 'CONTINUE ▶';
         this.dialogue.classList.add('visible');
+        if (window.voice) window.voice.speak(text, speaker);
         this.typeText(text);
       });
     }

@@ -268,6 +268,7 @@ class IntroController {
     this.dialogueNextBtn.style.display = 'inline-block';
     this.dialogueNextBtn.textContent = step.btnText || 'CONTINUE ▶';
 
+    if (window.voice) window.voice.speak(step.text, step.speaker);
     this.typewrite(step.text);
   }
 

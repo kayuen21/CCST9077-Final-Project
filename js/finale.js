@@ -56,6 +56,8 @@
     /* ---------------- run ---------------- */
 
     async start() {
+      if (window.voice) window.voice.stop();
+
       if (this.hasStarted) {
         this.scene.classList.add('visible');
         return;
@@ -64,8 +66,6 @@
 
       document.getElementById('chamber4-scene').classList.remove('visible');
       this.scene.classList.add('visible');
-
-      this.playVideo();
 
       await sleep(900);
       this.setTitle('X // RESTORED');
@@ -80,24 +80,76 @@
 
       await sleep(1200);
       await this.say('WARDEN', 'This is not... possible—', true);
-      await this.say('TERMINAL X', 'It is. And your fleet will arrive to a world that can see it coming.', false);
 
+      // Everything from here is carried by the film: the Warden's grip breaks
+      // and it leaves. Dialogue stays out of the way until the video ends.
       this.setTitle('WARDEN // WITHDRAWING');
-      await this.say('TERMINAL X', 'There it goes. One signal, pulling out of my network, away from Earth.', false);
+      this.dialogue.classList.remove('visible');
+      if (window.voice) window.voice.stop();
+
+      await this.playVideoToEnd();
 
       this.setTitle('EARTH // ONLINE');
+      await this.say('TERMINAL X', 'It is. And your fleet will arrive to a world that can see it coming.', false);
       await this.say('TERMINAL X', 'Look at the city. Traffic is coming back up. The grids are balancing. The calls are being answered.', false);
       await this.say('TERMINAL X', 'Twenty minutes ago this planet was frozen solid. It is not frozen now.', false, 'WATCH IT LEAVE ▶');
 
       this.showOverlay();
     }
 
-    playVideo() {
-      if (!this.video) return;
-      // Muted playback is what browsers allow without a user gesture.
-      this.video.muted = true;
-      const attempt = this.video.play();
-      if (attempt && typeof attempt.catch === 'function') attempt.catch(() => {});
+    /**
+     * Play the scene once, with sound, and hold the story until it finishes.
+     * If the browser refuses unmuted playback we fall back to silent rather
+     * than stalling the finale.
+     */
+    async playVideoToEnd() {
+      const video = this.video;
+      if (!video) return;
+
+      video.loop = false;
+      try { video.currentTime = 0; } catch (e) { /* not loaded yet */ }
+
+      const wantsSound = !(window.soundEngine && window.soundEngine.isMuted);
+      video.muted = !wantsSound;
+
+      let started = false;
+      try {
+        await video.play();
+        started = true;
+      } catch (err) {
+        if (wantsSound) {
+          video.muted = true;
+          try {
+            await video.play();
+            started = true;
+          } catch (e) {
+            started = false;
+          }
+        }
+      }
+
+      if (!started) return;
+
+      await new Promise((resolve) => {
+        let done = false;
+        let timer = null;
+
+        const finish = () => {
+          if (done) return;
+          done = true;
+          video.removeEventListener('ended', finish);
+          if (timer) clearTimeout(timer);
+          resolve();
+        };
+
+        video.addEventListener('ended', finish);
+
+        // Safety net: never leave the finale stuck if 'ended' never fires.
+        const ms = Number.isFinite(video.duration) && video.duration > 0
+          ? video.duration * 1000 + 1200
+          : 15000;
+        timer = setTimeout(finish, ms);
+      });
     }
 
     setTitle(text) {
@@ -114,6 +166,7 @@
         this.linkEl.textContent = isWarden ? 'WARDEN CHANNEL' : 'X — FULL POWER';
         this.nextBtn.textContent = btnLabel || 'CONTINUE ▶';
         this.dialogue.classList.add('visible');
+        if (window.voice) window.voice.speak(text, speaker);
         this.typeText(text);
       });
     }
